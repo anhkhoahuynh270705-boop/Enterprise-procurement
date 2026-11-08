@@ -9,8 +9,8 @@ import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
 
-import com.example.shopping.common.enums.ErrorEnum;
 import com.example.shopping.auth.dto.response.LoginResponseDto;
+import com.example.shopping.common.enums.ErrorEnum;
 
 @Component
 public class AuthHttpHelper {
@@ -20,7 +20,7 @@ public class AuthHttpHelper {
     @Value("${auth.cookie.secure:true}")
     private boolean secureCookie;
 
-    public ResponseEntity<LoginResponseDto> tokenResponse( LoginResponseDto tokens) {
+    public ResponseEntity<LoginResponseDto> tokenResponse(LoginResponseDto tokens) {
         if (tokens == null || tokens.getAccessToken() == null || tokens.getRefreshToken() == null) {
             throw ErrorEnum.AUTH_INVALID_BROWSER_RESPONSE.ex();
         }
@@ -35,6 +35,11 @@ public class AuthHttpHelper {
                 .body(tokens);
     }
 
+    /*
+     * FULL BFF NOTE — documentation only. Do not call tokenResponse() in BFF mode because
+     * its JSON body exposes access_token to the browser. BFF endpoints should return only a
+     * session/profile response or 204; keep Keycloak tokens in the server-side HttpSession.
+     */
     public ResponseEntity<LoginResponseDto> unauthorized() {
         return ResponseEntity
                 .status(HttpStatus.UNAUTHORIZED)

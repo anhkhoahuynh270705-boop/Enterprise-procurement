@@ -117,7 +117,6 @@ public class ProcurementServiceImpl implements ProcurementService {
         if (ticket.getStatus() != ProcurementStatus.DRAFT && ticket.getStatus() != ProcurementStatus.REJECTED) {
             throw ErrorEnum.TICKET_CANNOT_SUBMIT.ex();
         }
-
         workflowTaskService.startProcurementProcess(ticket);
 
         eventPublisher.publishEvent(ProcurementEvent.builder()

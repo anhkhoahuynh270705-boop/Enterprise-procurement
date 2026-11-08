@@ -49,6 +49,24 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
     );
 };
 
+/*
+ * FULL BFF INTERCEPTOR OPTION — documentation only; active Bearer-token interceptor stays active.
+ * Replace the interceptor above with cookie credentials and XSRF handling; do not call
+ * AuthService.getAccessToken() and do not set Authorization: Bearer from browser code.
+ *
+ * Example for APIs on a different origin:
+ *
+ * export const bffInterceptor: HttpInterceptorFn = (req, next) => {
+ *   const apiBaseUrl = inject(AuthService).apiBaseUrl;
+ *   if (!req.url.startsWith(apiBaseUrl + '/')) return next(req);
+ *   return next(req.clone({ withCredentials: true }));
+ * };
+ *
+ * Configure the matching CSRF cookie/header with the backend. Prefer a same-origin reverse
+ * proxy for the frontend and BFF; if origins differ, allow only the exact frontend origin
+ * and credentials in CORS.
+ */
+
 function addToken(req: HttpRequest<unknown>, token: string): HttpRequest<unknown> {
     return req.clone({
         setHeaders: {

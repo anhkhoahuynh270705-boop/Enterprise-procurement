@@ -145,4 +145,33 @@ public class SecurityConfig {
 
         return http.build();
     }
+
+    /*
+     * FULL BFF OPTION — documentation only; the active filter chain above stays unchanged.
+     *
+     * A BFF uses the server session as browser authentication. Before enabling this option:
+     * - Create one HttpSessionSecurityContextRepository bean and use that same bean in the
+     *   login callback when saving the SecurityContext.
+     * - Change STATELESS to IF_REQUIRED.
+     * - Replace csrf(AbstractHttpConfigurer::disable) with:
+     *       .csrf(csrf -> csrf.csrfTokenRepository(
+     *           CookieCsrfTokenRepository.withHttpOnlyFalse()))
+     * - Configure:
+     *       .securityContext(context -> context.securityContextRepository(repository))
+     * - Remove oauth2ResourceServer(...), because browser APIs will authenticate by session.
+     *   Keep JwtDecoder and JwtAuthenticationConverter for validating the OIDC callback token
+     *   and creating the session Authentication.
+     * - Keep the existing authorizeHttpRequests role rules; derive the session Authentication
+     *   from the validated Keycloak JWT so its roles still map through the converter.
+     * - Ensure UserStatusFilter and rate limiting also work with session Authentication.
+     *
+     * Example bean (commented):
+     *
+     * @Bean
+     * SecurityContextRepository bffSecurityContextRepository() {
+     *     return new HttpSessionSecurityContextRepository();
+     * }
+     *
+     * The BFF callback must call repository.saveContext(context, request, response).
+     */
 }

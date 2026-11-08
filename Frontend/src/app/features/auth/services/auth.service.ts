@@ -42,6 +42,30 @@ export class AuthService {
   private loggingOut = false;
   private sessionClosed = false;
 
+  /*
+   * FULL BFF OPTION — documentation only; current token-in-memory flow stays active.
+   * In BFF mode remove accessToken, refreshRequest, getAccessToken(), and token parsing.
+   * Keep loginUrl pointing to /api/auth/authorize. After callback, ask the BFF for the
+   * authenticated profile/session; send requests with withCredentials and never receive,
+   * store, refresh, or attach a Keycloak access token in the browser.
+   *
+   * Example replacement methods:
+   *
+   * completeLogin(): Observable<CurrentUser | null> {
+   *   return this.http.get<CurrentUser>(this.apiUrl + '/session', this.cookieOptions).pipe(
+   *     tap(profile => this.currentProfile = profile),
+   *     catchError(() => of(null))
+   *   );
+   * }
+   *
+   * refreshSession(): Observable<void> {
+   *   return this.http.post<void>(this.apiUrl + '/refresh', null, this.cookieOptions);
+   * }
+   *
+   * logout() should POST /api/auth/logout with cookieOptions; backend revokes tokens and
+   * invalidates the server session. Configure XSRF token/header handling for this cookie flow.
+   */
+
   constructor() {
     this.clearLegacyStorage();
   }
