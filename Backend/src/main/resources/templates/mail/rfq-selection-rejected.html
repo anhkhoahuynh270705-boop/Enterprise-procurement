@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kết quả lựa chọn nhà cung cấp</title>
+</head>
+<body style="margin:0;padding:24px;background:#f1f5f9;font-family:Arial,sans-serif;color:#1f2937;">
+<main style="max-width:600px;margin:0 auto;background:#fff;border:1px solid #e2e8f0;border-radius:2px;overflow:hidden;">
+    <header style="padding:24px;background:#64748b;color:#fff;">
+        <p style="margin:0 0 8px;font-size:12px;letter-spacing:1px;">ENTERPRISE PROCUREMENT</p>
+        <h1 style="margin:0;font-size:22px;">Thông báo kết quả lựa chọn</h1>
+    </header>
+    <section style="padding:28px 24px;line-height:1.6;">
+        <p>Kính gửi <strong th:text="${supplierName}">Nhà cung cấp</strong>,</p>
+        <p>Cảm ơn quý nhà cung cấp đã tham gia báo giá cho yêu cầu
+           <strong th:text="${rfqCode}">RFQ-0001</strong>.</p>
+        <p><strong>Tiêu đề yêu cầu:</strong> <span th:text="${rfqTitle}">Tiêu đề RFQ</span></p>
+        <p>Sau khi xem xét tất cả các báo giá, chúng tôi rất tiếc phải thông báo rằng
+           quý nhà cung cấp <strong>không được chọn</strong> cho yêu cầu lần này.</p>
+        <p>Chúng tôi rất ghi nhận sự quan tâm và chất lượng báo giá của quý nhà cung cấp,
+           và mong sẽ có cơ hội hợp tác trong các yêu cầu báo giá tiếp theo.</p>
+        <p style="font-size:13px;color:#64748b;">Nếu có thắc mắc, quý nhà cung cấp vui lòng liên hệ bộ phận mua hàng.</p>
+    </section>
+    <footer style="padding:16px 24px;background:#f8fafc;border-top:1px solid #e2e8f0;color:#64748b;font-size:12px;">
+        Email tự động từ Enterprise Procurement. Vui lòng không trả lời email này.
+    </footer>
+</main>
+</body>
+</html>

@@ -15,8 +15,8 @@ import com.example.shopping.supplier.proposal.mapper.SupplierProposalMapper;
 import com.example.shopping.supplier.proposal.repository.SupplierProposalRepository;
 import com.example.shopping.supplier.repository.SupplierRepository;
 import com.example.shopping.supplier.service.SupplierService;
-import com.example.shopping.workflow.camunda.event.WorkflowReviewEvent;
 import com.example.shopping.workflow.camunda.event.WorkflowReviewEventPublisher;
+import com.example.shopping.workflow.camunda.event.dto.WorkflowReviewEvent;
 
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;

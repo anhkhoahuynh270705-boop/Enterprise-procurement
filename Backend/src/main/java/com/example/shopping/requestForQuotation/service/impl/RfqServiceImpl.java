@@ -19,7 +19,6 @@ import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -58,10 +57,8 @@ import com.example.shopping.requestForQuotation.entity.RfqQuoteScore;
 import com.example.shopping.requestForQuotation.entity.RfqScoreCriterion;
 import com.example.shopping.requestForQuotation.enums.RfqInviteStatus;
 import com.example.shopping.requestForQuotation.enums.RfqQuoteStatus;
-import com.example.shopping.requestForQuotation.enums.RfqReviewDecision;
 import com.example.shopping.requestForQuotation.enums.RfqScoringCriterion;
 import com.example.shopping.requestForQuotation.enums.RfqStatus;
-import com.example.shopping.requestForQuotation.kafka.event.RfqInitialApprovalEvent;
 import com.example.shopping.requestForQuotation.mapper.RfqMapper;
 import com.example.shopping.requestForQuotation.repository.RfqAuditLogRepository;
 import com.example.shopping.requestForQuotation.repository.RfqInvitationTokenRepository;
@@ -70,10 +67,12 @@ import com.example.shopping.requestForQuotation.repository.RfqQuoteRoundReposito
 import com.example.shopping.requestForQuotation.repository.RfqRepository;
 import com.example.shopping.requestForQuotation.repository.specification.RfqSpecifications;
 import com.example.shopping.requestForQuotation.service.RfqService;
+import com.example.shopping.security.TicketAccess;
 import com.example.shopping.supplier.entity.SupplierEntity;
 import com.example.shopping.supplier.enums.SupplierStatus;
 import com.example.shopping.supplier.repository.SupplierRepository;
 import com.example.shopping.user.repository.UserRepository;
+import com.example.shopping.workflow.camunda.service.RfqWorkflowService;
 
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -100,7 +99,7 @@ public class RfqServiceImpl implements RfqService {
     SupplierRepository supplierRepository;
     UserRepository userRepository;
     RfqMapper rfqMapper;
-    ApplicationEventPublisher eventPublisher;
+    RfqWorkflowService rfqWorkflowService;
 
      private void revokeTokens(Rfq rfq) {
         rfq.getInvitedSuppliers().forEach(invite -> invitationTokenRepository.revokeActiveTokens(invite.getId()));
@@ -194,6 +193,9 @@ public class RfqServiceImpl implements RfqService {
         }
         Rfq saved = rfqRepository.save(rfq);
         addAudit(saved, username, "CREATED", Map.of("status", saved.getStatus().name()));
+        if (request.submitForApproval()) {
+            rfqWorkflowService.startInitialReview(saved);
+        }
         return toDetail(saved);
     }
 
@@ -275,13 +277,18 @@ public class RfqServiceImpl implements RfqService {
         rfq.setSubmittedAt(LocalDateTime.now());
         rfq.setUpdatedAt(LocalDateTime.now());
         addAudit(rfq, username, "SUBMITTED_FOR_APPROVAL", Map.of());
-        return toDetail(rfqRepository.save(rfq));
+        rfqRepository.save(rfq);
+        rfqWorkflowService.startInitialReview(rfq);
+        return toDetail(rfq);
     }
 
     @Override
     @Transactional
     public RfqDetailResponse decide(UUID rfqId, RfqDecisionRequest request, String checkerUsername) {
         Rfq rfq = getEntity(rfqId);
+        if (!TicketAccess.hasRole("CHECKER") && !TicketAccess.hasRole("ADMIN")) {
+            throw ErrorEnum.ACCESS_DENIED.ex();
+        }
         boolean initialReview = rfq.getStatus() == RfqStatus.PENDING_RFQ_APPROVAL;
         boolean resultReview = rfq.getStatus() == RfqStatus.PENDING_RESULT_APPROVAL;
         
@@ -290,23 +297,8 @@ public class RfqServiceImpl implements RfqService {
         if (Objects.equals(rfq.getCreatedBy(), checkerUsername)) 
             throw ErrorEnum.RFQ_SELF_REVIEW.ex();
 
-        LocalDateTime now = LocalDateTime.now();
-        rfq.setReviewedBy(checkerUsername);
-        rfq.setReviewedAt(now);
-        rfq.setReviewReason(request.reason().trim());
-        switch (request.decision()) {
-            case APPROVE -> rfq.setStatus(initialReview ? RfqStatus.SENT : RfqStatus.SELECTED_SUPPLIER);
-            case RETURN -> rfq.setStatus(initialReview ? RfqStatus.RETURNED : RfqStatus.COMPARING);
-            case REJECT -> rfq.setStatus(RfqStatus.REJECTED);
-        }
-        rfq.setUpdatedAt(now);
-        addAudit(rfq, checkerUsername, "REVIEW_" + request.decision().name(),
-                Map.of("reason", request.reason().trim(), "status", rfq.getStatus().name()));
-        Rfq saved = rfqRepository.save(rfq);
-        if (initialReview && request.decision() == RfqReviewDecision.APPROVE) {
-            eventPublisher.publishEvent(new RfqInitialApprovalEvent(saved.getId(), checkerUsername));
-        }
-        return toDetail(saved);
+        rfqWorkflowService.completeReview(rfq, request, checkerUsername);
+        return toDetail(rfq);
     }
 
     @Override
@@ -318,6 +310,7 @@ public class RfqServiceImpl implements RfqService {
                 || rfq.getStatus() == RfqStatus.CANCELED || rfq.getStatus() == RfqStatus.REJECTED) {
             throw ErrorEnum.RFQ_CANNOT_CANCEL.ex();
         }
+        rfqWorkflowService.cancelActiveReviews(rfq, request.reason().trim());
         rfq.setStatus(RfqStatus.CANCELED);
         rfq.setUpdatedAt(LocalDateTime.now());
         revokeTokens(rfq);
@@ -469,7 +462,11 @@ public class RfqServiceImpl implements RfqService {
         rfq.setUpdatedAt(now);
         addAudit(rfq, username, request.submitForApproval() ? "WINNERS_SUBMITTED_FOR_APPROVAL" : "WINNERS_SELECTED",
                 Map.of("awardCount", awardByItem.size()));
-        return toDetail(rfqRepository.save(rfq));
+        rfqRepository.save(rfq);
+        if (request.submitForApproval()) {
+            rfqWorkflowService.startResultReview(rfq);
+        }
+        return toDetail(rfq);
     }
 
     private List<RfqItem> buildItems(Rfq rfq, List<RfqItemRequest> requests,

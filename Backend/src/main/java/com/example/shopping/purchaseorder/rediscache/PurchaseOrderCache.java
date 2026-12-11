@@ -1,4 +1,4 @@
-package com.example.shopping.purchaseorder.service.impl;
+package com.example.shopping.purchaseorder.rediscache;
 
 import java.util.List;
 
@@ -21,7 +21,7 @@ import lombok.experimental.FieldDefaults;
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class PurchaseOrderCache {
 
-    static final String CACHE_NAME = "purchase_orders";
+    public static final String CACHE_NAME = "purchase_orders";
 
     PurchaseOrderRepository purchaseOrderRepository;
     PurchaseOrderMapper purchaseOrderMapper;
@@ -37,8 +37,8 @@ public class PurchaseOrderCache {
                         || order.getStatus() == PurchaseOrderStatus.SENT
                         || order.getStatus() == PurchaseOrderStatus.RECEIVED
                         || (currentUsername.equals(order.getCreatedBy())
-                                && (order.getStatus() == PurchaseOrderStatus.PENDING_APPROVAL
-                                        || order.getStatus() == PurchaseOrderStatus.DRAFT)))
+                        && (order.getStatus() == PurchaseOrderStatus.PENDING_APPROVAL
+                        || order.getStatus() == PurchaseOrderStatus.DRAFT)))
                 .filter(order -> status == null || order.getStatus() == status)
                 .map(purchaseOrderMapper::toResponse)
                 .toList();

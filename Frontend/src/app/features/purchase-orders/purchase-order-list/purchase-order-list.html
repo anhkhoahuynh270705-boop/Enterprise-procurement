@@ -70,7 +70,14 @@
         </label>
         <label class="advanced-field">
           <span>Phiếu mua sắm</span>
-          <input type="search" formControlName="ticket" placeholder="Mã phiếu hoặc tiêu đề" />
+          <select (change)="onTicketChange($event)">
+            <option value="">-- Chọn phiếu mua sắm --</option>
+            @for (ticket of tickets; track ticket.id) {
+              <option [value]="ticket.ticketCode">
+                {{ ticket.ticketCode }} - {{ ticket.title }}
+              </option>
+            }
+          </select>
         </label>
         <label class="advanced-field">
           <span>Nhà cung cấp</span>

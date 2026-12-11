@@ -10,9 +10,10 @@ import org.springframework.transaction.annotation.Transactional;
 import com.example.shopping.common.enums.ErrorEnum;
 import com.example.shopping.purchaseorder.entity.PurchaseOrder;
 import com.example.shopping.purchaseorder.enums.PurchaseOrderStatus;
+import com.example.shopping.purchaseorder.rediscache.PurchaseOrderCache;
 import com.example.shopping.purchaseorder.repository.PurchaseOrderRepository;
-import com.example.shopping.workflow.camunda.event.WorkflowReviewEvent;
 import com.example.shopping.workflow.camunda.event.WorkflowReviewEventPublisher;
+import com.example.shopping.workflow.camunda.event.dto.WorkflowReviewEvent;
 
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;

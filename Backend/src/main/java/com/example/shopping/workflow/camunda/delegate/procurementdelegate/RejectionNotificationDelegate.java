@@ -14,8 +14,8 @@ import com.example.shopping.procurement.kafka.event.enums.ProcurementEventType;
 import com.example.shopping.procurement.kafka.model.ProcurementEvent;
 import com.example.shopping.procurement.entity.ProcurementTicket;
 import com.example.shopping.procurement.repository.ProcurementTicketRepository;
-import com.example.shopping.workflow.camunda.event.WorkflowReviewEvent;
 import com.example.shopping.workflow.camunda.event.WorkflowReviewEventPublisher;
+import com.example.shopping.workflow.camunda.event.dto.WorkflowReviewEvent;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

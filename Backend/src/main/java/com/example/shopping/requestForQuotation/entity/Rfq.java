@@ -84,6 +84,12 @@ public class Rfq {
     @Column(name = "review_reason", length = 2000)
     private String reviewReason;
 
+    @Column(name = "initial_process_instance_id", length = 100)
+    private String initialProcessInstanceId;
+
+    @Column(name = "result_process_instance_id", length = 100)
+    private String resultProcessInstanceId;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "selected_supplier_id")
     private SupplierEntity selectedSupplier;

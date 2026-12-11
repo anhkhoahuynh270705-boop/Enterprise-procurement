@@ -9,14 +9,13 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.example.shopping.common.enums.ErrorEnum;
-
 import com.example.shopping.procurement.entity.ProcurementItem;
 import com.example.shopping.procurement.entity.ProcurementTicket;
 import com.example.shopping.procurement.enums.ProcurementStatus;
@@ -29,6 +28,7 @@ import com.example.shopping.purchaseorder.entity.PurchaseOrder;
 import com.example.shopping.purchaseorder.entity.PurchaseOrderItem;
 import com.example.shopping.purchaseorder.enums.PurchaseOrderStatus;
 import com.example.shopping.purchaseorder.mapper.PurchaseOrderMapper;
+import com.example.shopping.purchaseorder.rediscache.PurchaseOrderCache;
 import com.example.shopping.purchaseorder.repository.PurchaseOrderRepository;
 import com.example.shopping.purchaseorder.repository.specification.PurchaseOrderSpecifications;
 import com.example.shopping.purchaseorder.service.PurchaseOrderService;
@@ -38,9 +38,8 @@ import com.example.shopping.supplier.enums.SupplierStatus;
 import com.example.shopping.supplier.repository.SupplierRepository;
 import com.example.shopping.workflow.camunda.service.PurchaseOrderWorkflowService;
 
-import lombok.RequiredArgsConstructor;
-
 import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 
 @Service
@@ -70,8 +69,8 @@ public class PurchaseOrderServiceImpl implements PurchaseOrderService {
         TicketAccess.requireReader();
         boolean canViewAll = TicketAccess.hasRole("ADMIN") || TicketAccess.hasRole("CHECKER");
         return purchaseOrderRepository.findAll(
-                        PurchaseOrderSpecifications.search(criteria, TicketAccess.username(), canViewAll),
-                        pageable)
+                PurchaseOrderSpecifications.search(criteria, TicketAccess.username(), canViewAll),
+                pageable)
                 .map(purchaseOrderMapper::toResponse);
     }
 
@@ -177,8 +176,10 @@ public class PurchaseOrderServiceImpl implements PurchaseOrderService {
                 .orElseThrow(() -> ErrorEnum.PURCHASE_ORDER_NOT_FOUND.ex());
 
         boolean validTransition = switch (order.getStatus()) {
-            case SENT -> status == PurchaseOrderStatus.RECEIVED || status == PurchaseOrderStatus.CANCELLED;
-            case PENDING_APPROVAL, DRAFT, RECEIVED, CANCELLED, REJECTED -> false;
+            case SENT ->
+                status == PurchaseOrderStatus.RECEIVED || status == PurchaseOrderStatus.CANCELLED;
+            case PENDING_APPROVAL, DRAFT, RECEIVED, CANCELLED, REJECTED ->
+                false;
         };
         if (!validTransition) {
             throw ErrorEnum.PURCHASE_ORDER_INVALID_STATUS.ex(

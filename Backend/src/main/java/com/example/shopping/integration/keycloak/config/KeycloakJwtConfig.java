@@ -20,11 +20,6 @@ import org.springframework.security.oauth2.server.resource.authentication.JwtAut
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 
-/**
- * Cấu hình JWT cho Keycloak: - {@link JwtDecoder} : validate JWT bằng JWK Set
- * URI của Keycloak - {@link JwtAuthenticationConverter}: map realm_access.roles
- * → Spring GrantedAuthority
- */
 @Configuration
 @RequiredArgsConstructor
 @FieldDefaults(level = lombok.AccessLevel.PRIVATE, makeFinal = true)
